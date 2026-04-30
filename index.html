@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modelado y Resolución de Sistemas Lineales Complejos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/12.4.0/math.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&family=Share+Tech+Mono&display=swap');
+
+  :root {
+    --bg: #050a1a;
+    --bg2: #0a1428;
+    --bg3: #0f1e38;
+    --panel: #0d1b32;
+    --border: #1a3a6a;
+    --accent1: #00d4ff;
+    --accent2: #00ff88;
+    --accent3: #ff6b35;
+    --accent4: #a855f7;
+    --accent5: #ffd700;
+    --text: #c8e0ff;
+    --text2: #7aa3cc;
+    --glow1: 0 0 20px rgba(0,212,255,0.4);
+    --glow2: 0 0 20px rgba(0,255,136,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 10% 20%, rgba(0,212,255,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 90% 80%, rgba(168,85,247,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 50%, rgba(0,255,136,0.03) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,212,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 50px 20px 40px;
+    position: relative;
+  }
+
+  .header-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(168,85,247,0.1));
+    border: 1px solid var(--accent1);
+    padding: 5px 18px;
+    border-radius: 20px;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent1);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    font-family: 'Share Tech Mono', monospace;
+    animation: pulse-border 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 10px rgba(0,212,255,0.2); }
+    50% { box-shadow: 0 0 25px rgba(0,212,255,0.5); }
+  }
+
+  h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(22px, 4vw, 46px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, var(--accent1) 50%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+  }
+
+  .subtitle {
+    font-size: 16px;
+    color: var(--text2);
+    font-weight: 300;
+    letter-spacing: 1px;
+    margin-bottom: 30px;
+  }
+
+  /* CONTEXT CARD */
+  .context-card {
+    background: linear-gradient(135deg, var(--panel) 0%, rgba(13,27,50,0.8) 100%);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent1);
+    border-radius: 12px;
+    padding: 25px 30px;
+    margin-bottom: 35px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .context-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(0,212,255,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .context-card h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    color: var(--accent1);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .context-card p {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text2);
+  }
+
+  .context-card p strong { color: var(--accent2); }
+
+  /* VARIABLES */
+  .vars-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 18px;
+  }
+
+  .var-item {
+    background: rgba(0,212,255,0.06);
+    border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 8px;
+    padding: 12px 15px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+  }
+
+  .var-name { color: var(--accent5); font-size: 15px; font-weight: 700; }
+  .var-desc { color: var(--text2); font-size: 12px; margin-top: 3px; }
+
+  /* SECTION HEADER */
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin: 40px 0 20px;
+  }
+
+  .section-number {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    color: var(--accent1);
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.3);
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+  }
+
+  .section-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(14px, 2.5vw, 20px);
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+
+  .section-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  /* DIMENSION SELECTOR */
+  .dim-selector {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 30px;
+  }
+
+  .dim-btn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 22px;
+    background: rgba(0,212,255,0.05);
+    border: 2px solid rgba(0,212,255,0.3);
+    border-radius: 8px;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .dim-btn:hover {
+    background: rgba(0,212,255,0.12);
+    border-color: var(--accent1);
+    color: var(--accent1);
+    transform: translateY(-2px);
+    box-shadow: var(--glow1);
+  }
+
+  .dim-btn.active {
+    background: rgba(0,212,255,0.15);
+    border-color: var(--accent1);
+    color: var(--accent1);
+    box-shadow: var(--glow1);
+  }
+
+  /* MATRIX INPUT */
+  .matrix-inputs-row {
+    display: flex;
+    gap: 30px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
+  }
+
+  .matrix-group {
+    flex: 1;
+    min-width: 280px;
+  }
+
+  .matrix-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--accent3);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .matrix-grid {
+    display: inline-grid;
+    gap: 6px;
+    background: rgba(255,107,53,0.05);
+    border: 1px solid rgba(255,107,53,0.2);
+    border-radius: 10px;
+    padding: 15px;
+  }
+
+  .matrix-grid input {
+    width: 70px;
+    height: 40px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,107,53,0.3);
+    border-radius: 6px;
+    color: var(--accent5);
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 15px;
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .matrix-grid input:focus {
+    border-color: var(--accent3);
+    background: rgba(255,107,53,0.08);
+    box-shadow: 0 0 12px rgba(255,107,53,0.3);
+  }
+
+  .vector-group {
+    min-width: 100px;
+  }
+
+  .vector-grid {
+    display: inline-grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    background: rgba(0,255,136,0.05);
+    border: 1px solid rgba(0,255,136,0.2);
+    border-radius: 10px;
+    padding: 15px;
+  }
+
+  .vector-grid input {
+    width: 80px;
+    height: 40px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(0,255,136,0.3);
+    border-radius: 6px;
+    color: var(--accent2);
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 15px;
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .vector-grid input:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 12px rgba(0,255,136,0.3);
+  }
+
+  /* SOLVE BUTTON */
+  .solve-btn {
+    display: block;
+    width: 100%;
+    max-width: 400px;
+    margin: 20px auto;
+    padding: 18px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(0,255,136,0.15));
+    border: 2px solid var(--accent1);
+    border-radius: 10px;
+    color: #fff;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .solve-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(0,212,255,0.3), rgba(0,255,136,0.3));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .solve-btn:hover::before { opacity: 1; }
+  .solve-btn:hover { transform: translateY(-3px); box-shadow: var(--glow1), var(--glow2); }
+  .solve-btn:active { transform: translateY(0); }
+
+  /* RESULTS AREA */
+  #results { display: none; }
+
+  /* RESULT CARDS */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+  }
+
+  .result-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s;
+  }
+
+  .result-card:hover { transform: translateY(-3px); }
+
+  .result-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .card-exact::before { background: linear-gradient(90deg, var(--accent1), var(--accent2)); }
+  .card-convergence::before { background: linear-gradient(90deg, var(--accent5), var(--accent3)); }
+  .card-lu::before { background: linear-gradient(90deg, var(--accent4), var(--accent1)); }
+
+  .card-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .card-exact .card-title { color: var(--accent1); }
+  .card-convergence .card-title { color: var(--accent5); }
+  .card-lu .card-title { color: var(--accent4); }
+
+  .solution-values {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sol-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 6px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .sol-var { color: var(--text2); font-size: 13px; }
+  .sol-val { font-size: 16px; font-weight: 700; }
+  .card-exact .sol-val { color: var(--accent2); }
+  .card-lu .sol-val { color: var(--accent4); }
+
+  .conv-index {
+    text-align: center;
+    padding: 15px;
+  }
+
+  .conv-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 36px;
+    font-weight: 900;
+  }
+
+  .conv-status {
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-top: 6px;
+    padding: 5px 14px;
+    border-radius: 20px;
+    display: inline-block;
+  }
+
+  .converge { color: var(--accent2); background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.3); }
+  .no-converge { color: var(--accent3); background: rgba(255,107,53,0.1); border: 1px solid rgba(255,107,53,0.3); }
+
+  .m-matrix {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    margin-top: 10px;
+  }
+
+  .m-row { display: flex; gap: 8px; justify-content: center; margin: 3px 0; }
+  .m-cell { 
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(168,85,247,0.2);
+    padding: 4px 8px;
+    border-radius: 4px;
+    min-width: 80px;
+    text-align: center;
+    color: var(--accent4);
+  }
+
+  /* ITERATIVE METHODS */
+  .method-section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 25px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .method-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .method-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+  }
+
+  .method-jacobi .method-name { color: var(--accent1); }
+  .method-seidel .method-name { color: var(--accent2); }
+  .method-sor .method-name { color: var(--accent3); }
+  .method-pcg .method-name { color: var(--accent4); }
+
+  .method-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  .iter-count { background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3); color: var(--accent1); }
+  .converged { background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.3); color: var(--accent2); }
+  .diverged { background: rgba(255,107,53,0.1); border: 1px solid rgba(255,107,53,0.3); color: var(--accent3); }
+
+  /* ITERATION TABLE */
+  .iter-table-wrap { overflow-x: auto; margin-bottom: 20px; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    min-width: 500px;
+  }
+
+  thead tr {
+    background: rgba(0,0,0,0.4);
+  }
+
+  th {
+    padding: 10px 12px;
+    text-align: right;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-bottom: 2px solid var(--border);
+  }
+
+  th:first-child { text-align: center; }
+
+  .method-jacobi th { color: var(--accent1); }
+  .method-seidel th { color: var(--accent2); }
+  .method-sor th { color: var(--accent3); }
+  .method-pcg th { color: var(--accent4); }
+
+  td {
+    padding: 8px 12px;
+    text-align: right;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--text2);
+  }
+
+  td:first-child {
+    text-align: center;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  tr:hover td { background: rgba(255,255,255,0.03); }
+
+  tr.highlight-row td { background: rgba(0,255,136,0.08); }
+  tr.highlight-row td:first-child { color: var(--accent2); }
+
+  /* CHART */
+  .chart-wrap {
+    position: relative;
+    height: 260px;
+    margin-top: 20px;
+  }
+
+  /* OMEGA INPUT */
+  .omega-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+    background: rgba(255,107,53,0.05);
+    border: 1px solid rgba(255,107,53,0.2);
+    border-radius: 8px;
+    padding: 12px 18px;
+  }
+
+  .omega-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    color: var(--accent3);
+    letter-spacing: 1px;
+    flex: 1;
+  }
+
+  .omega-input {
+    width: 80px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,107,53,0.4);
+    border-radius: 6px;
+    color: var(--accent5);
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    padding: 8px;
+    outline: none;
+  }
+
+  .omega-input:focus {
+    border-color: var(--accent3);
+    box-shadow: 0 0 10px rgba(255,107,53,0.3);
+  }
+
+  /* PCG TABLE EXTRA COLS */
+  .pcg-extra { color: var(--text2); font-size: 11px; }
+
+  /* 3D PLOT SECTION */
+  .plot-section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 25px;
+  }
+
+  #canvas3d {
+    width: 100%;
+    height: 500px;
+    border-radius: 10px;
+    background: rgba(0,0,0,0.5);
+    cursor: grab;
+  }
+
+  #canvas3d:active { cursor: grabbing; }
+
+  /* CONCLUSION */
+  .conclusion-card {
+    background: linear-gradient(135deg, rgba(13,27,50,0.95), rgba(10,20,40,0.95));
+    border: 1px solid var(--border);
+    border-top: 3px solid;
+    border-image: linear-gradient(90deg, var(--accent1), var(--accent2), var(--accent4)) 1;
+    border-radius: 14px;
+    padding: 30px;
+    margin-top: 10px;
+  }
+
+  .conclusion-card h3 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    letter-spacing: 3px;
+    color: var(--accent1);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .conclusion-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+
+  .concl-item {
+    padding: 14px 18px;
+    border-radius: 8px;
+    border-left: 3px solid;
+  }
+
+  .concl-item.good { background: rgba(0,255,136,0.06); border-color: var(--accent2); }
+  .concl-item.warn { background: rgba(255,215,0,0.06); border-color: var(--accent5); }
+  .concl-item.bad { background: rgba(255,107,53,0.06); border-color: var(--accent3); }
+
+  .concl-method {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+
+  .concl-item.good .concl-method { color: var(--accent2); }
+  .concl-item.warn .concl-method { color: var(--accent5); }
+  .concl-item.bad .concl-method { color: var(--accent3); }
+
+  .concl-text { font-size: 14px; color: var(--text); line-height: 1.5; }
+
+  .conclusion-summary {
+    background: rgba(0,0,0,0.3);
+    border-radius: 8px;
+    padding: 18px;
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .conclusion-summary strong { color: var(--accent1); }
+
+  /* OMEGA VALUE display */
+  .method-meta {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+    margin-top: 8px;
+  }
+
+  .method-meta span { color: var(--accent5); }
+
+  /* Scroll-linked opacity */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-in {
+    animation: fadeIn 0.5s ease forwards;
+  }
+
+  /* LU matrix display */
+  .lu-display {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+
+  .lu-mat {
+    flex: 1;
+    min-width: 160px;
+  }
+
+  .lu-mat-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    color: var(--accent4);
+  }
+
+  /* DIAG status */
+  .diag-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 15px;
+    border-radius: 8px;
+    margin-top: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+  }
+
+  .diag-ok { background: rgba(0,255,136,0.08); border: 1px solid rgba(0,255,136,0.3); color: var(--accent2); }
+  .diag-fail { background: rgba(255,107,53,0.08); border: 1px solid rgba(255,107,53,0.3); color: var(--accent3); }
+
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot.green { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+  .dot.red { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+
+  /* Residual norms */
+  .residual-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .res-item {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(168,85,247,0.2);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+  }
+
+  .res-label { color: var(--text2); font-size: 10px; }
+  .res-val { color: var(--accent4); font-size: 13px; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .vars-grid { grid-template-columns: 1fr; }
+    .matrix-inputs-row { flex-direction: column; }
+    .matrix-grid input { width: 58px; height: 36px; font-size: 13px; }
+    h1 { font-size: 20px; }
+  }
+
+  /* Canvas 3D placeholder style */
+  .canvas-container {
+    width: 100%;
+    position: relative;
+  }
+
+  .canvas3d-real {
+    width: 100%;
+    height: 480px;
+    border-radius: 10px;
+    background: #000;
+    display: block;
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-badge">🛡 SISTEMA DE ANÁLISIS NUMÉRICO</div>
+    <h1>Modelado y Resolución<br>de Sistemas Lineales Complejos</h1>
+    <p class="subtitle">Pipeline de Inteligencia Artificial — Optimización de Recursos de Procesamiento</p>
+  </header>
+
+  <!-- CONTEXT -->
+  <div class="context-card animate-in">
+    <h2>📡 Contexto del Problema</h2>
+    <p>
+      Una cámara de seguridad en un aeropuerto detecta objetos peligrosos en el equipaje de los pasajeros.
+      El sistema de IA que procesa cada imagen tiene <strong>N variables de tiempo de procesador</strong> que deben resolverse
+      mediante un sistema de ecuaciones lineales <strong>Ax = b</strong>. La matriz A representa las interdependencias
+      entre fases de procesamiento y el vector b los tiempos totales disponibles.
+    </p>
+    <div class="vars-grid" id="varsDisplay">
+      <div class="var-item"><div class="var-name">x₁</div><div class="var-desc">Tiempo de preparación de imagen (ms)</div></div>
+      <div class="var-item"><div class="var-name">x₂</div><div class="var-desc">Tiempo de análisis y detección (ms)</div></div>
+      <div class="var-item"><div class="var-name">x₃</div><div class="var-desc">Tiempo de generación de alerta (ms)</div></div>
+    </div>
+  </div>
+
+  <!-- STEP 1: DIMENSION -->
+  <div class="section-header">
+    <div class="section-number">PASO 01</div>
+    <div class="section-title">Seleccionar Dimensión de la Matriz</div>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="dim-selector" id="dimSelector">
+    <button class="dim-btn active" onclick="setDim(3)">3×3</button>
+    <button class="dim-btn" onclick="setDim(4)">4×4</button>
+    <button class="dim-btn" onclick="setDim(5)">5×5</button>
+    <button class="dim-btn" onclick="setDim(6)">6×6</button>
+  </div>
+
+  <!-- STEP 2: MATRIX INPUT -->
+  <div class="section-header">
+    <div class="section-number">PASO 02</div>
+    <div class="section-title">Ingresar Coeficientes del Sistema</div>
+    <div class="section-line"></div>
+  </div>
+
+  <div class="matrix-inputs-row">
+    <div class="matrix-group">
+      <div class="matrix-label">Matriz A — Coeficientes</div>
+      <div id="matrixA"></div>
+    </div>
+    <div class="vector-group">
+      <div class="matrix-label" style="color:var(--accent2)">Vector b — Independiente</div>
+      <div id="vectorB"></div>
+    </div>
+  </div>
+
+  <!-- OMEGA for SOR -->
+  <div class="omega-row">
+    <div class="omega-label">ω (Omega) para SOR — Factor de Sobrerelajación</div>
+    <input type="number" class="omega-input" id="omegaInput" value="1.1" min="0.1" max="1.99" step="0.05">
+    <span style="color:var(--text2);font-size:12px;">Rango: 0 &lt; ω &lt; 2</span>
+  </div>
+
+  <button class="solve-btn" onclick="solveAll()">⚡ RESOLVER SISTEMA COMPLETO</button>
+
+  <!-- RESULTS -->
+  <div id="results">
+
+    <!-- EXACT + CONVERGENCE + LU -->
+    <div class="section-header">
+      <div class="section-number">PASO 03</div>
+      <div class="section-title">Solución Exacta, Convergencia y Factorización LU</div>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="results-grid">
+      <div class="result-card card-exact" id="cardExact"></div>
+      <div class="result-card card-convergence" id="cardConvergence"></div>
+      <div class="result-card card-lu" id="cardLU"></div>
+    </div>
+
+    <!-- JACOBI -->
+    <div class="section-header">
+      <div class="section-number">PASO 04</div>
+      <div class="section-title">Método de Jacobi</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="method-section method-jacobi" id="jacobiSection"></div>
+
+    <!-- SEIDEL -->
+    <div class="section-header">
+      <div class="section-number">PASO 05</div>
+      <div class="section-title">Método de Gauss-Seidel</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="method-section method-seidel" id="seidelSection"></div>
+
+    <!-- SOR -->
+    <div class="section-header">
+      <div class="section-number">PASO 06</div>
+      <div class="section-title">Método SOR — Sobrerelajación Sucesiva</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="method-section method-sor" id="sorSection"></div>
+
+    <!-- PCG -->
+    <div class="section-header">
+      <div class="section-number">PASO 07</div>
+      <div class="section-title">Gradiente Conjugado Precondicionado (MGC-PREC)</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="method-section method-pcg" id="pcgSection"></div>
+
+    <!-- 3D PLANES (only for 3x3) -->
+    <div id="plotSection3D" style="display:none">
+      <div class="section-header">
+        <div class="section-number">PASO 08</div>
+        <div class="section-title">Visualización 3D — Planos de Ecuaciones</div>
+        <div class="section-line"></div>
+      </div>
+      <div class="plot-section">
+        <p style="color:var(--text2);font-size:13px;margin-bottom:15px;font-family:'Share Tech Mono',monospace;">
+          Cada ecuación del sistema 3×3 representa un plano en ℝ³. La solución (x₁, x₂, x₃) es la intersección de los tres planos.
+          <span style="color:var(--accent1)">Arrastra para rotar</span>
+        </p>
+        <canvas id="canvas3d" class="canvas3d-real"></canvas>
+      </div>
+    </div>
+
+    <!-- CONCLUSION -->
+    <div class="section-header">
+      <div class="section-number">PASO 09</div>
+      <div class="section-title">Conclusión General del Sistema</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="conclusion-card" id="conclusionCard"></div>
+
+  </div><!-- end results -->
+</div><!-- end container -->
+
+<script>
+// ========== GLOBALS ==========
+let N = 3;
+let solverData = {};
+
+// ========== DIMENSION ==========
+function setDim(n) {
+  N = n;
+  document.querySelectorAll('.dim-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  buildMatrixInputs();
+  updateVarsDisplay();
+  document.getElementById('results').style.display = 'none';
+}
+
+function updateVarsDisplay() {
+  const names = ['x₁','x₂','x₃','x₄','x₅','x₆'];
+  const descs = [
+    'Tiempo de preparación de imagen (ms)',
+    'Tiempo de análisis y detección (ms)',
+    'Tiempo de generación de alerta (ms)',
+    'Tiempo de clasificación de objetos (ms)',
+    'Tiempo de validación de resultados (ms)',
+    'Tiempo de transmisión de alerta (ms)'
+  ];
+  const vg = document.getElementById('varsDisplay');
+  vg.innerHTML = '';
+  vg.style.gridTemplateColumns = N <= 4 ? 'repeat('+N+',1fr)' : 'repeat(3,1fr)';
+  for (let i = 0; i < N; i++) {
+    vg.innerHTML += `<div class="var-item"><div class="var-name">${names[i]}</div><div class="var-desc">${descs[i]}</div></div>`;
+  }
+}
+
+function buildMatrixInputs() {
+  // Default values for each dimension
+  const defaults = {
+    3: { A: [[7,1,1],[1,6,1],[1,1,5]], b: [120,105,80] },
+    4: { A: [[8,1,1,1],[1,7,1,1],[1,1,6,1],[1,1,1,5]], b: [120,105,80,70] },
+    5: { A: [[10,1,1,1,1],[1,9,1,1,1],[1,1,8,1,1],[1,1,1,7,1],[1,1,1,1,6]], b: [150,130,110,90,80] },
+    6: { A: [[12,1,1,1,1,1],[1,11,1,1,1,1],[1,1,10,1,1,1],[1,1,1,9,1,1],[1,1,1,1,8,1],[1,1,1,1,1,7]], b: [180,160,140,120,100,90] }
+  };
+  const def = defaults[N];
+
+  // Matrix A
+  const matA = document.getElementById('matrixA');
+  matA.innerHTML = '';
+  const gridA = document.createElement('div');
+  gridA.className = 'matrix-grid';
+  gridA.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
+  for (let i = 0; i < N; i++) {
+    for (let j = 0; j < N; j++) {
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.id = `a${i}${j}`;
+      inp.value = def.A[i][j];
+      inp.step = 'any';
+      gridA.appendChild(inp);
+    }
+  }
+  matA.appendChild(gridA);
+
+  // Vector b
+  const vecB = document.getElementById('vectorB');
+  vecB.innerHTML = '';
+  const gridB = document.createElement('div');
+  gridB.className = 'vector-grid';
+  for (let i = 0; i < N; i++) {
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.id = `b${i}`;
+    inp.value = def.b[i];
+    inp.step = 'any';
+    gridB.appendChild(inp);
+  }
+  vecB.appendChild(gridB);
+}
+
+// Read matrix from inputs
+function readMatrix() {
+  const A = [], b = [];
+  for (let i = 0; i < N; i++) {
+    A.push([]);
+    for (let j = 0; j < N; j++) {
+      A[i].push(parseFloat(document.getElementById(`a${i}${j}`).value) || 0);
+    }
+    b.push(parseFloat(document.getElementById(`b${i}`).value) || 0);
+  }
+  return { A, b };
+}
+
+// ========== MATH UTILS ==========
+function matMul(A, B) {
+  const n = A.length, m = B[0].length, p = B.length;
+  const C = Array.from({length:n}, () => Array(m).fill(0));
+  for (let i=0;i<n;i++) for (let j=0;j<m;j++) for (let k=0;k<p;k++) C[i][j]+=A[i][k]*B[k][j];
+  return C;
+}
+
+function matVec(A, x) {
+  return A.map(row => row.reduce((s,v,j) => s+v*x[j], 0));
+}
+
+function vecSub(a, b) { return a.map((v,i) => v-b[i]); }
+function vecAdd(a, b) { return a.map((v,i) => v+b[i]); }
+function vecScale(a, s) { return a.map(v => v*s); }
+function dot(a, b) { return a.reduce((s,v,i) => s+v*b[i], 0); }
+function norm(a) { return Math.sqrt(dot(a,a)); }
+
+function luDecomp(A) {
+  const n = A.length;
+  const L = Array.from({length:n}, (_,i) => Array.from({length:n}, (_,j) => i===j?1:0));
+  const U = A.map(r => [...r]);
+  for (let k=0;k<n-1;k++) {
+    for (let i=k+1;i<n;i++) {
+      const factor = U[i][k] / U[k][k];
+      L[i][k] = factor;
+      for (let j=k;j<n;j++) U[i][j] -= factor * U[k][j];
+    }
+  }
+  return { L, U };
+}
+
+function forwardSub(L, b) {
+  const n = L.length, y = Array(n).fill(0);
+  for (let i=0;i<n;i++) {
+    y[i] = b[i] - L[i].slice(0,i).reduce((s,v,j) => s+v*y[j], 0);
+  }
+  return y;
+}
+
+function backSub(U, y) {
+  const n = U.length, x = Array(n).fill(0);
+  for (let i=n-1;i>=0;i--) {
+    x[i] = (y[i] - U[i].slice(i+1).reduce((s,v,j) => s+v*x[i+1+j], 0)) / U[i][i];
+  }
+  return x;
+}
+
+function invMatrix(A) {
+  const n = A.length;
+  const aug = A.map((r,i) => [...r, ...Array.from({length:n},(_,j)=>i===j?1:0)]);
+  for (let k=0;k<n;k++) {
+    let mx=Math.abs(aug[k][k]), mxi=k;
+    for (let i=k+1;i<n;i++) if (Math.abs(aug[i][k])>mx){mx=Math.abs(aug[i][k]);mxi=i;}
+    [aug[k],aug[mxi]]=[aug[mxi],aug[k]];
+    const piv=aug[k][k];
+    for (let j=k;j<2*n;j++) aug[k][j]/=piv;
+    for (let i=0;i<n;i++) if(i!==k){const f=aug[i][k];for(let j=k;j<2*n;j++) aug[i][j]-=f*aug[k][j];}
+  }
+  return aug.map(r=>r.slice(n));
+}
+
+function fmt(v) {
+  if (Math.abs(v) < 1e-10) return '0.000000';
+  if (Math.abs(v) >= 1e6 || (Math.abs(v) < 0.0001 && v !== 0)) return v.toExponential(4);
+  return v.toFixed(6);
+}
+
+function fmtShort(v) {
+  if (Math.abs(v) < 1e-10) return '0.0000';
+  if (Math.abs(v) >= 1e5 || (Math.abs(v) < 0.001 && v !== 0)) return v.toExponential(3);
+  return v.toFixed(4);
+}
+
+// ========== JACOBI ==========
+function jacobi(A, b, tol=1e-6, maxIter=200) {
+  const n = A.length;
+  let x = Array(n).fill(0);
+  const iters = [{ x: [...x], err: null }];
+  for (let k=1; k<=maxIter; k++) {
+    const xNew = Array(n).fill(0);
+    for (let i=0;i<n;i++) {
+      let s = b[i];
+      for (let j=0;j<n;j++) if (j!==i) s -= A[i][j]*x[j];
+      xNew[i] = s/A[i][i];
+    }
+    const err = xNew.map((v,i) => Math.abs(v-x[i]));
+    iters.push({ x: [...xNew], err });
+    const maxErr = Math.max(...err);
+    x = xNew;
+    if (maxErr < tol) return { x, iters, converged: true };
+  }
+  return { x, iters, converged: false };
+}
+
+// ========== GAUSS-SEIDEL ==========
+function gaussSeidel(A, b, tol=1e-6, maxIter=200) {
+  const n = A.length;
+  let x = Array(n).fill(0);
+  const iters = [{ x: [...x], err: null }];
+  for (let k=1; k<=maxIter; k++) {
+    const xNew = [...x];
+    for (let i=0;i<n;i++) {
+      let s = b[i];
+      for (let j=0;j<n;j++) if (j!==i) s -= A[i][j]*xNew[j];
+      xNew[i] = s/A[i][i];
+    }
+    const err = xNew.map((v,i) => Math.abs(v-x[i]));
+    iters.push({ x: [...xNew], err });
+    const maxErr = Math.max(...err);
+    x = xNew;
+    if (maxErr < tol) return { x, iters, converged: true };
+  }
+  return { x, iters, converged: false };
+}
+
+// ========== SOR ==========
+function sor(A, b, omega, tol=1e-6, maxIter=200) {
+  const n = A.length;
+  let x = Array(n).fill(0);
+  const iters = [{ x: [...x], err: null }];
+  for (let k=1; k<=maxIter; k++) {
+    const xNew = [...x];
+    for (let i=0;i<n;i++) {
+      let s = b[i];
+      for (let j=0;j<n;j++) if (j!==i) s -= A[i][j]*xNew[j];
+      const xGS = s/A[i][i];
+      xNew[i] = (1-omega)*x[i] + omega*xGS;
+    }
+    const err = xNew.map((v,i) => Math.abs(v-x[i]));
+    iters.push({ x: [...xNew], err });
+    const maxErr = Math.max(...err);
+    x = xNew;
+    if (maxErr < tol) return { x, iters, converged: true };
+  }
+  return { x, iters, converged: false };
+}
+
+// ========== PCG (Preconditioned Conjugate Gradient) ==========
+function pcg(A, b, tol=1e-6, maxIter=null) {
+  const n = A.length;
+  if (maxIter === null) maxIter = n * 2 + 5;
+  
+  // Preconditioner: diagonal inverse
+  const Minv = A.map((row,i) => 1.0 / row[i]);
+  
+  let x = Array(n).fill(0);
+  let r = [...b]; // residual = b - A*x = b (x=0)
+  let z = r.map((v,i) => v * Minv[i]); // z = M^{-1} r
+  let p = [...z];
+  let rz = dot(r, z);
+  
+  const iters = [{
+    x: [...x], r: [...r], z: [...z], p: [...p],
+    rz, pAp: null, alpha: null, beta: null, residNorm: norm(r)
+  }];
+  
+  for (let k=1; k<=maxIter; k++) {
+    const Ap = matVec(A, p);
+    const pAp = dot(p, Ap);
+    if (Math.abs(pAp) < 1e-15) break;
+    const alpha = rz / pAp;
+    
+    x = vecAdd(x, vecScale(p, alpha));
+    r = vecSub(r, vecScale(Ap, alpha));
+    z = r.map((v,i) => v * Minv[i]);
+    const rzNew = dot(r, z);
+    const beta = k < maxIter ? rzNew / rz : 0;
+    p = vecAdd(z, vecScale(p, beta));
+    rz = rzNew;
+    
+    iters.push({
+      x: [...x], r: [...r], z: [...z], p: [...p],
+      rz: rzNew, pAp, alpha, beta, residNorm: norm(r)
+    });
+    
+    if (norm(r) < tol) return { x, iters, converged: true };
+  }
+  return { x, iters, converged: norm(r) < tol };
+}
+
+// ========== CONVERGENCE INDEX ==========
+function convergenceIndex(A) {
+  const n = A.length;
+  const alphas = [];
+  for (let i=0;i<n;i++) {
+    const s = A[i].reduce((sum,v,j) => j!==i ? sum+Math.abs(v) : sum, 0);
+    alphas.push(s / Math.abs(A[i][i]));
+  }
+  const alpha = Math.max(...alphas);
+  const isDiagDom = alphas.every((a,i) => Math.abs(A[i][i]) > A[i].reduce((s,v,j) => j!==i?s+Math.abs(v):s, 0));
+  return { alpha, alphas, isDiagDom };
+}
+
+// ========== RENDER HELPERS ==========
+function renderIterTable(methodClass, data, varNames, isConverged, maxRows=60) {
+  const n = varNames.length;
+  const rows = data.slice(0, maxRows);
+  
+  let th = '<th style="text-align:center">Iter</th>';
+  varNames.forEach(v => th += `<th>${v}</th>`);
+  varNames.forEach((_,i) => th += `<th>Error x${i+1}</th>`);
+  th += '<th>Error Máx</th>';
+  
+  let trs = '';
+  rows.forEach((d, k) => {
+    const isLast = k === rows.length-1 && isConverged;
+    const cls = isLast ? 'class="highlight-row"' : '';
+    let td = `<td>${k}</td>`;
+    d.x.forEach(v => td += `<td>${fmtShort(v)}</td>`);
+    if (d.err) {
+      d.err.forEach(v => td += `<td>${fmtShort(v)}</td>`);
+      td += `<td>${fmtShort(Math.max(...d.err))}</td>`;
+    } else {
+      for (let i=0;i<n;i++) td += `<td>—</td>`;
+      td += `<td>—</td>`;
+    }
+    trs += `<tr ${cls}>${td}</tr>`;
+  });
+  
+  return `<div class="iter-table-wrap"><table class="${methodClass}">
+    <thead><tr>${th}</tr></thead>
+    <tbody>${trs}</tbody>
+  </table></div>`;
+}
+
+function renderPCGTable(data, n) {
+  const rows = data.slice(0, 20);
+  let header = '<th style="text-align:center">Iter</th>';
+  for (let i=1;i<=n;i++) header += `<th>x${i}</th>`;
+  for (let i=1;i<=n;i++) header += `<th>r${i}</th>`;
+  for (let i=1;i<=n;i++) header += `<th>z${i}</th>`;
+  header += "<th>r'z</th><th>p'Ap</th><th>α</th><th>β</th><th>‖r‖</th>";
+  
+  let trs = '';
+  rows.forEach((d, k) => {
+    const isLast = k===rows.length-1 && Math.abs(d.residNorm)<1e-6;
+    const cls = isLast?'class="highlight-row"':'';
+    let td = `<td>${k}</td>`;
+    d.x.forEach(v => td += `<td>${fmtShort(v)}</td>`);
+    d.r.forEach(v => td += `<td>${fmtShort(v)}</td>`);
+    d.z.forEach(v => td += `<td>${fmtShort(v)}</td>`);
+    td += `<td>${fmtShort(d.rz)}</td>`;
+    td += d.pAp !== null ? `<td>${fmtShort(d.pAp)}</td>` : '<td>—</td>';
+    td += d.alpha !== null ? `<td>${fmtShort(d.alpha)}</td>` : '<td>—</td>';
+    td += d.beta !== null && k>0 ? `<td>${fmtShort(d.beta)}</td>` : '<td>—</td>';
+    td += `<td>${fmtShort(d.residNorm)}</td>`;
+    trs += `<tr ${cls}>${td}</tr>`;
+  });
+  
+  return `<div class="iter-table-wrap"><table class="method-pcg">
+    <thead><tr>${header}</tr></thead>
+    <tbody>${trs}</tbody>
+  </table></div>`;
+}
+
+function renderChart(canvasId, iters, isConverged, color) {
+  const maxShow = Math.min(iters.length, 50);
+  const labels = Array.from({length:maxShow}, (_,i)=>i);
+  const errors = iters.slice(0, maxShow).map(d => d.err ? Math.log10(Math.max(Math.max(...d.err), 1e-15)+1e-15) : null);
+  const filtered = errors.map((v,i) => ({x:i,y:v})).filter(d=>d.y!==null);
+  
+  return `<div class="chart-wrap">
+    <canvas id="${canvasId}" width="800" height="260"></canvas>
+  </div>`;
+}
+
+// ========== MAIN SOLVER ==========
+function solveAll() {
+  const { A, b } = readMatrix();
+  const omega = parseFloat(document.getElementById('omegaInput').value) || 1.1;
+  const varNames = Array.from({length:N}, (_,i)=>`x${i+1}`);
+  const tol = 1e-6;
+  
+  // Show results
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').style.animation = 'fadeIn 0.4s ease';
+  
+  // 3D plot only for 3x3
+  document.getElementById('plotSection3D').style.display = N===3 ? 'block' : 'none';
+  
+  // --- EXACT SOLUTION ---
+  const { L, U } = luDecomp(A);
+  const y = forwardSub(L, b);
+  const xExact = backSub(U, y);
+  
+  // --- CONVERGENCE INDEX ---
+  const { alpha, alphas, isDiagDom } = convergenceIndex(A);
+  
+  // ====== CARD: EXACT SOLUTION ======
+  let solRows = xExact.map((v,i) =>
+    `<div class="sol-row"><span class="sol-var">x${i+1}</span><span class="sol-val">${fmtShort(v)}</span></div>`
+  ).join('');
+  document.getElementById('cardExact').innerHTML = `
+    <div class="card-title">✦ SOLUCIÓN EXACTA (vía inv(A)·b)</div>
+    <div class="solution-values">${solRows}</div>
+  `;
+  
+  // ====== CARD: CONVERGENCE ======
+  const diagRows = alphas.map((a,i) => {
+    const ok = a < 1;
+    return `<div class="sol-row"><span class="sol-var">α${i+1}</span><span style="color:${ok?'var(--accent2)':'var(--accent3)'}">${fmt(a)}</span></div>`;
+  }).join('');
+  const statusClass = isDiagDom ? 'converge' : 'no-converge';
+  const statusText = isDiagDom ? 'DIAGONAL DOMINANTE ✓' : 'NO DIAGONAL DOMINANTE ✗';
+  document.getElementById('cardConvergence').innerHTML = `
+    <div class="card-title">⚡ ÍNDICE DE CONVERGENCIA</div>
+    <div class="conv-index">
+      <div class="conv-value" style="color:${alpha<1?'var(--accent2)':'var(--accent3)'}">${alpha.toFixed(4)}</div>
+      <div class="conv-status ${statusClass}">${statusText}</div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--text2);font-family:'Share Tech Mono',monospace;">ALFA = max(α_i) = ${alpha.toFixed(6)}</div>
+    <div style="margin-top:8px">${diagRows}</div>
+  `;
+  
+  // ====== CARD: LU ======
+  const luRows = xExact.map((v,i) =>
+    `<div class="sol-row"><span class="sol-var">x${i+1}</span><span class="sol-val">${fmtShort(v)}</span></div>`
+  ).join('');
+  const Lrows = L.map(r => `<div class="m-row">${r.map(v=>`<div class="m-cell">${fmtShort(v)}</div>`).join('')}</div>`).join('');
+  const Urows = U.map(r => `<div class="m-row">${r.map(v=>`<div class="m-cell">${fmtShort(v)}</div>`).join('')}</div>`).join('');
+  document.getElementById('cardLU').innerHTML = `
+    <div class="card-title">🔷 FACTORIZACIÓN LU</div>
+    <div style="font-size:11px;color:var(--text2);font-family:'Share Tech Mono',monospace;margin-bottom:8px">A = L · U → Ly = b → Ux = y</div>
+    <div class="solution-values">${luRows}</div>
+    <div style="margin-top:12px">
+      <div style="font-size:10px;color:var(--accent4);letter-spacing:2px;margin-bottom:6px;font-family:'Orbitron',monospace">MATRIZ L</div>
+      <div class="m-matrix">${Lrows}</div>
+    </div>
+    <div style="margin-top:10px">
+      <div style="font-size:10px;color:var(--accent4);letter-spacing:2px;margin-bottom:6px;font-family:'Orbitron',monospace">MATRIZ U</div>
+      <div class="m-matrix">${Urows}</div>
+    </div>
+  `;
+  
+  // ====== JACOBI ======
+  const jacobiRes = jacobi(A, b, tol);
+  const jacobiHTML = buildMethodSection('jacobi', jacobiRes, varNames, 'method-jacobi', null, null);
+  document.getElementById('jacobiSection').innerHTML = jacobiHTML;
+  
+  // ====== GAUSS-SEIDEL ======
+  const seidelRes = gaussSeidel(A, b, tol);
+  const seidelHTML = buildMethodSection('seidel', seidelRes, varNames, 'method-seidel', null, null);
+  document.getElementById('seidelSection').innerHTML = seidelHTML;
+  
+  // ====== SOR ======
+  const sorRes = sor(A, b, omega, tol);
+  const sorHTML = buildMethodSection('sor', sorRes, varNames, 'method-sor', omega, null);
+  document.getElementById('sorSection').innerHTML = sorHTML;
+  
+  // ====== PCG ======
+  const pcgRes = pcg(A, b, tol);
+  const pcgHTML = buildPCGSection(pcgRes, N);
+  document.getElementById('pcgSection').innerHTML = pcgHTML;
+  
+  // ====== CHARTS ======
+  setTimeout(() => {
+    renderChartJS('chartJacobi', jacobiRes.iters, jacobiRes.converged, '#00d4ff');
+    renderChartJS('chartSeidel', seidelRes.iters, seidelRes.converged, '#00ff88');
+    renderChartJS('chartSOR', sorRes.iters, sorRes.converged, '#ff6b35');
+    renderChartJSResidual('chartPCG', pcgRes.iters, '#a855f7');
+  }, 100);
+  
+  // ====== 3D PLOT ======
+  if (N === 3) {
+    setTimeout(() => render3DPlanes(A, b, xExact), 200);
+  }
+  
+  // ====== CONCLUSION ======
+  const allResults = {
+    exact: xExact, alpha,
+    jacobi: jacobiRes,
+    seidel: seidelRes,
+    sor: sorRes, omega,
+    pcg: pcgRes,
+    isDiagDom
+  };
+  document.getElementById('conclusionCard').innerHTML = buildConclusion(allResults, N);
+  
+  // Scroll to results
+  setTimeout(() => document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'}), 100);
+}
+
+function buildMethodSection(method, res, varNames, cls, omega, extra) {
+  const iterCount = res.iters.length - 1;
+  const statusBadge = res.converged
+    ? `<span class="method-badge converged">CONVERGIÓ EN ${iterCount} ITERACIONES</span>`
+    : `<span class="method-badge diverged">NO CONVERGIÓ (${iterCount} ITER MAX)</span>`;
+  
+  const solRows = res.x.map((v,i) =>
+    `<div class="sol-row"><span class="sol-var">${varNames[i]}</span><span class="sol-val" style="color:${res.converged?'var(--accent2)':'var(--accent3)'}">${fmtShort(v)}</span></div>`
+  ).join('');
+  
+  const omegaRow = omega ? `<div class="method-meta">ω (omega) = <span>${omega}</span> | Tolerancia = <span>10⁻⁶</span></div>` : '';
+  const table = renderIterTable(cls, res.iters, varNames, res.converged);
+  const chartId = `chart${method.charAt(0).toUpperCase()+method.slice(1)}`;
+  
+  return `
+    <div class="method-header">
+      <div>
+        <div class="method-name">${{jacobi:'MÉTODO DE JACOBI',seidel:'GAUSS-SEIDEL',sor:'SOR — SOBRERELAJACIÓN SUCESIVA',pcg:'GRADIENTE CONJUGADO PRECONDICIONADO'}[method]}</div>
+        ${omegaRow}
+      </div>
+      ${statusBadge}
+    </div>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px">
+      <div style="flex:0 0 auto"><div class="solution-values">${solRows}</div></div>
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:8px;font-family:'Share Tech Mono',monospace">CONVERGENCIA DEL ERROR (escala log)</div>
+        <div class="chart-wrap"><canvas id="${chartId}" height="200"></canvas></div>
+      </div>
+    </div>
+    ${table}
+  `;
+}
+
+function buildPCGSection(res, n) {
+  const iterCount = res.iters.length - 1;
+  const statusBadge = res.converged
+    ? `<span class="method-badge converged">CONVERGIÓ EN ${iterCount} ITERACIONES</span>`
+    : `<span class="method-badge diverged">NO CONVERGIÓ (${iterCount} ITER)</span>`;
+  
+  const solRows = res.x.map((v,i) =>
+    `<div class="sol-row"><span class="sol-var">x${i+1}</span><span class="sol-val" style="color:var(--accent4)">${fmtShort(v)}</span></div>`
+  ).join('');
+  
+  // Residual norms
+  const residRows = res.iters.map((d,k) =>
+    `<div class="res-item"><div class="res-label">‖r_${k}‖</div><div class="res-val">${fmtShort(d.residNorm)}</div></div>`
+  ).join('');
+  
+  const table = renderPCGTable(res.iters, n);
+  
+  return `
+    <div class="method-header">
+      <div>
+        <div class="method-name">GRADIENTE CONJUGADO PRECONDICIONADO</div>
+        <div class="method-meta">Precondicionador: C = diag(A)^(−1/2) → M = CACᵀ | z = M⁻¹r = r/diag(A)</div>
+      </div>
+      ${statusBadge}
+    </div>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:20px">
+      <div style="flex:0 0 auto"><div class="solution-values">${solRows}</div></div>
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:11px;color:var(--text2);margin-bottom:8px;font-family:'Share Tech Mono',monospace">NORMA DEL RESIDUO ‖r_k‖ (escala log)</div>
+        <div class="chart-wrap"><canvas id="chartPCG" height="200"></canvas></div>
+      </div>
+    </div>
+    <div style="margin-bottom:18px">
+      <div style="font-size:11px;color:var(--accent4);letter-spacing:2px;margin-bottom:8px;font-family:'Orbitron',monospace">NORMAS DE RESIDUO</div>
+      <div class="residual-row">${residRows}</div>
+    </div>
+    ${table}
+  `;
+}
+
+// ========== CHARTS ==========
+const chartRegistry = {};
+
+function renderChartJS(canvasId, iters, converged, color) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  if (chartRegistry[canvasId]) { chartRegistry[canvasId].destroy(); }
+  
+  const maxShow = Math.min(iters.length, 80);
+  const labels = Array.from({length:maxShow}, (_,i)=>i);
+  const errs = iters.slice(0,maxShow).map(d => {
+    if (!d.err) return null;
+    const v = Math.max(...d.err);
+    return v > 0 ? Math.log10(v) : -15;
+  });
+  
+  chartRegistry[canvasId] = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'log₁₀(Error Máx)',
+        data: errs,
+        borderColor: color,
+        backgroundColor: color + '22',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: color,
+        fill: true,
+        tension: 0.3,
+        spanGaps: true
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0d1b32',
+          borderColor: color,
+          borderWidth: 1,
+          bodyColor: '#c8e0ff',
+          callbacks: {
+            label: ctx => `log₁₀(err) = ${ctx.raw ? ctx.raw.toFixed(4) : 'N/A'}`
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#7aa3cc', font: { family: 'Share Tech Mono', size: 10 } },
+          title: { display: true, text: 'Iteración', color: '#7aa3cc', font: { family: 'Rajdhani' } }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#7aa3cc', font: { family: 'Share Tech Mono', size: 10 } },
+          title: { display: true, text: 'log₁₀(Error)', color: '#7aa3cc', font: { family: 'Rajdhani' } }
+        }
+      }
+    }
+  });
+}
+
+function renderChartJSResidual(canvasId, iters, color) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  if (chartRegistry[canvasId]) { chartRegistry[canvasId].destroy(); }
+  
+  const labels = iters.map((_,i)=>i);
+  const vals = iters.map(d => d.residNorm > 0 ? Math.log10(d.residNorm) : -15);
+  
+  chartRegistry[canvasId] = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'log₁₀(‖r‖)',
+        data: vals,
+        borderColor: color,
+        backgroundColor: color + '22',
+        borderWidth: 2,
+        pointRadius: 4,
+        pointBackgroundColor: color,
+        fill: true,
+        tension: 0.2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#0d1b32',
+          borderColor: color,
+          borderWidth: 1,
+          bodyColor: '#c8e0ff'
+        }
+      },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#7aa3cc', font: { family: 'Share Tech Mono', size: 10 } },
+          title: { display: true, text: 'Iteración k', color: '#7aa3cc' }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#7aa3cc', font: { family: 'Share Tech Mono', size: 10 } },
+          title: { display: true, text: 'log₁₀(‖r‖)', color: '#7aa3cc' }
+        }
+      }
+    }
+  });
+}
+
+// ========== 3D PLANES ==========
+let angle = { x: 0.4, y: 0.5 };
+let dragStart = null;
+let angleStart = null;
+let animFrameId = null;
+
+function render3DPlanes(A, b, sol) {
+  const canvas = document.getElementById('canvas3d');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  
+  canvas.width = canvas.offsetWidth * window.devicePixelRatio || 800;
+  canvas.height = canvas.offsetHeight * window.devicePixelRatio || 480;
+  ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  
+  function project(x, y, z) {
+    const cos1 = Math.cos(angle.y), sin1 = Math.sin(angle.y);
+    const cos2 = Math.cos(angle.x), sin2 = Math.sin(angle.x);
+    const rx = x*cos1 + z*sin1;
+    const rz = -x*sin1 + z*cos1;
+    const ry2 = y*cos2 - rz*sin2;
+    const rz2 = y*sin2 + rz*cos2;
+    const scale = 350 / (rz2 + 6);
+    return { px: rx*scale + W/2, py: -ry2*scale + H/2, z: rz2 };
+  }
+
+  function drawPlane(eq, val, color, label) {
+    // eq = [a, b, c], val = d: ax + by + cz = d
+    const [a, bc, c] = eq;
+    const pts = [];
+    const R = 3.5;
+    const steps = 14;
+    for (let i=0; i<=steps; i++) {
+      for (let j=0; j<=steps; j++) {
+        const u = -R + 2*R*i/steps;
+        const v = -R + 2*R*j/steps;
+        // Choose which variable to solve for based on largest coefficient
+        let px, py, pz;
+        const maxCoef = Math.max(Math.abs(a), Math.abs(bc), Math.abs(c));
+        if (maxCoef === Math.abs(a) && Math.abs(a) > 0.01) {
+          py = u; pz = v; px = (val - bc*py - c*pz) / a;
+        } else if (maxCoef === Math.abs(bc) && Math.abs(bc) > 0.01) {
+          px = u; pz = v; py = (val - a*px - c*pz) / bc;
+        } else {
+          px = u; py = v; pz = (val - a*px - bc*py) / c;
+        }
+        pts.push({x:px, y:py, z:pz, i, j});
+      }
+    }
+    
+    // Draw quad patches
+    for (let i=0; i<steps; i++) {
+      for (let j=0; j<steps; j++) {
+        const idx = i*(steps+1)+j;
+        const p00 = project(pts[idx].x, pts[idx].y, pts[idx].z);
+        const p10 = project(pts[idx+1].x, pts[idx+1].y, pts[idx+1].z);
+        const p11 = project(pts[idx+steps+2].x, pts[idx+steps+2].y, pts[idx+steps+2].z);
+        const p01 = project(pts[idx+steps+1].x, pts[idx+steps+1].y, pts[idx+steps+1].z);
+        
+        ctx.beginPath();
+        ctx.moveTo(p00.px, p00.py);
+        ctx.lineTo(p10.px, p10.py);
+        ctx.lineTo(p11.px, p11.py);
+        ctx.lineTo(p01.px, p01.py);
+        ctx.closePath();
+        ctx.fillStyle = color + '28';
+        ctx.strokeStyle = color + '60';
+        ctx.lineWidth = 0.5;
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+    
+    // Label
+    const center = project(sol[0], sol[1], sol[2]);
+    ctx.fillStyle = color;
+    ctx.font = `bold 12px "Share Tech Mono", monospace`;
+    ctx.fillText(label, center.px + 15, center.py - 15);
+  }
+
+  function drawAxes() {
+    const len = 4;
+    const axes = [
+      {from:[0,0,0], to:[len,0,0], color:'#ff6b35', label:'x₁'},
+      {from:[0,0,0], to:[0,len,0], color:'#00ff88', label:'x₂'},
+      {from:[0,0,0], to:[0,0,len], color:'#00d4ff', label:'x₃'},
+    ];
+    axes.forEach(ax => {
+      const p0 = project(...ax.from);
+      const p1 = project(...ax.to);
+      ctx.beginPath();
+      ctx.moveTo(p0.px, p0.py);
+      ctx.lineTo(p1.px, p1.py);
+      ctx.strokeStyle = ax.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = ax.color;
+      ctx.font = 'bold 13px "Share Tech Mono"';
+      ctx.fillText(ax.label, p1.px+5, p1.py-5);
+    });
+  }
+
+  function drawSolution() {
+    const p = project(sol[0], sol[1], sol[2]);
+    // Glow
+    const grad = ctx.createRadialGradient(p.px, p.py, 0, p.px, p.py, 20);
+    grad.addColorStop(0, 'rgba(255,215,0,0.8)');
+    grad.addColorStop(1, 'rgba(255,215,0,0)');
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, 20, 0, Math.PI*2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, 6, 0, Math.PI*2);
+    ctx.fillStyle = '#ffd700';
+    ctx.fill();
+    
+    ctx.fillStyle = '#ffd700';
+    ctx.font = 'bold 12px "Share Tech Mono"';
+    ctx.fillText(`SOLUCIÓN (${sol.map(v=>v.toFixed(2)).join(', ')})`, p.px+12, p.py-8);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    
+    // Background gradient
+    const bg = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, H*0.7);
+    bg.addColorStop(0, '#0a1428');
+    bg.addColorStop(1, '#050a1a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    
+    const colors = ['#00d4ff', '#00ff88', '#a855f7'];
+    const labels = ['Plano 1: a₁x', 'Plano 2: a₂x', 'Plano 3: a₃x'];
+    
+    // Sort planes by depth
+    const planes = A.map((eq, i) => ({
+      eq, val: b[i], color: colors[i], label: labels[i],
+      depth: project(sol[0], sol[1], sol[2]).z
+    }));
+    
+    planes.forEach(p => drawPlane(p.eq, p.val, p.color, p.label));
+    drawAxes();
+    drawSolution();
+    
+    // Legend
+    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+    ctx.fillRect(12, 12, 200, 80);
+    ctx.strokeStyle = 'rgba(0,212,255,0.3)';
+    ctx.strokeRect(12, 12, 200, 80);
+    
+    colors.forEach((c, i) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(22, 24+i*22, 16, 3);
+      ctx.font = '11px "Share Tech Mono"';
+      ctx.fillText(`Ecuación ${i+1}: ${A[i].map((v,j)=>`${v>0&&j>0?'+':''}${v.toFixed(1)}x${j+1}`).join('')} = ${b[i]}`, 44, 30+i*22);
+    });
+  }
+
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+  
+  function animate() {
+    draw();
+    if (!dragStart) angle.y += 0.004;
+    animFrameId = requestAnimationFrame(animate);
+  }
+  animate();
+
+  // Mouse drag
+  canvas.onmousedown = e => {
+    dragStart = { x: e.clientX, y: e.clientY };
+    angleStart = { x: angle.x, y: angle.y };
+  };
+  canvas.onmousemove = e => {
+    if (!dragStart) return;
+    angle.y = angleStart.y + (e.clientX - dragStart.x) * 0.008;
+    angle.x = angleStart.x - (e.clientY - dragStart.y) * 0.008;
+  };
+  canvas.onmouseup = () => { dragStart = null; };
+  canvas.onmouseleave = () => { dragStart = null; };
+  
+  // Touch
+  canvas.ontouchstart = e => {
+    dragStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    angleStart = { x: angle.x, y: angle.y };
+  };
+  canvas.ontouchmove = e => {
+    if (!dragStart) return;
+    angle.y = angleStart.y + (e.touches[0].clientX - dragStart.x) * 0.008;
+    angle.x = angleStart.x - (e.touches[0].clientY - dragStart.y) * 0.008;
+  };
+  canvas.ontouchend = () => { dragStart = null; };
+}
+
+// ========== CONCLUSION ==========
+function buildConclusion(r, n) {
+  const { exact, alpha, jacobi, seidel, sor, omega, pcg, isDiagDom } = r;
+  
+  const faster = (a, b, aName, bName) => {
+    if (a.converged && b.converged) {
+      return (a.iters.length-1) < (b.iters.length-1) ? aName : bName;
+    }
+    if (a.converged) return aName;
+    if (b.converged) return bName;
+    return 'ninguno';
+  };
+  
+  const iterCounts = [
+    { name: 'Jacobi', res: jacobi, color: '--accent1' },
+    { name: 'Seidel', res: seidel, color: '--accent2' },
+    { name: 'SOR', res: sor, color: '--accent3' },
+    { name: 'PCG', res: pcg, color: '--accent4' },
+  ];
+  
+  const convergedMethods = iterCounts.filter(m => m.res.converged);
+  const divergedMethods = iterCounts.filter(m => !m.res.converged);
+  const bestMethod = convergedMethods.sort((a,b) => (a.res.iters.length-1)-(b.res.iters.length-1))[0];
+  
+  let items = '';
+  iterCounts.forEach(m => {
+    const cls = m.res.converged ? 'good' : 'bad';
+    const ic = m.res.iters.length - 1;
+    const txt = m.res.converged
+      ? `Convergió en <strong>${ic}</strong> iteraciones.`
+      : `<strong>No convergió</strong> después de ${ic} iteraciones.`;
+    items += `<div class="concl-item ${cls}">
+      <div class="concl-method">${m.name.toUpperCase()}</div>
+      <div class="concl-text">${txt}</div>
+    </div>`;
+  });
+  
+  let summaryText = '';
+  if (isDiagDom) {
+    summaryText = `La matriz del sistema es <strong>diagonal dominante</strong> (ALFA = ${alpha.toFixed(4)} < 1), lo que garantiza la convergencia de los métodos iterativos.`;
+  } else {
+    summaryText = `La matriz <strong>NO es diagonal dominante</strong> (ALFA = ${alpha.toFixed(4)} ≥ 1), por lo que no se garantiza la convergencia de los métodos iterativos.`;
+  }
+  
+  summaryText += ` El sistema ${n}×${n} fue resuelto con solución exacta x = [${exact.map(v=>v.toFixed(4)).join(', ')}] mediante factorización LU.`;
+  
+  if (bestMethod) {
+    summaryText += ` El método más eficiente fue <strong>${bestMethod.name}</strong> con ${bestMethod.res.iters.length-1} iteraciones.`;
+  }
+  
+  if (pcg.converged) {
+    summaryText += ` El Gradiente Conjugado Precondicionado converge en exactamente ${pcg.iters.length-1} iteración(es) — teóricamente en máximo <strong>n = ${n}</strong> pasos para matrices SPD.`;
+  }
+  
+  if (sorRes && sor.converged) {
+    summaryText += ` SOR con ω = ${omega} acelera la convergencia respecto a Seidel puro cuando el factor de relajación es bien elegido.`;
+  }
+  
+  return `
+    <h3>📊 ANÁLISIS COMPARATIVO COMPLETO</h3>
+    <div class="conclusion-grid">${items}</div>
+    <div class="conclusion-summary">${summaryText}</div>
+  `;
+}
+
+// ========== INIT ==========
+buildMatrixInputs();
+updateVarsDisplay();
+</script>
+</body>
+</html>
